@@ -246,7 +246,18 @@
   });
   window.addEventListener('appinstalled', hideInstall);
   if ('serviceWorker' in navigator && !inFrame && /^https?:$/.test(location.protocol))
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+
+  // ---------- המסך לא נכבה כשהאפליקציה פתוחה ----------
+  let wakeLock = null;
+  const keepAwake = async () => {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    if (wakeLock && !wakeLock.released) return;
+    try { wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+  };
+  keepAwake();
+  document.addEventListener('visibilitychange', keepAwake);   // חוזרים לאפליקציה: מבקשים שוב
+  document.addEventListener('click', keepAwake);              // יש דפדפנים שמאשרים רק אחרי לחיצה
 
   // ---------- מקלדת בטלפון: לגלול את השדה הפעיל לאמצע המסך ----------
   const showField = () => {

@@ -1,6 +1,6 @@
 // Service worker: lets the installed app open offline.
 // Network first (so updates show up), cached copy when offline.
-const CACHE = 'timer-v1';
+const CACHE = 'timer-v2';
 const FILES = ['./timer.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -18,7 +18,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    // no-store: skip the browser's HTTP cache (GitHub Pages sends max-age=600)
+    fetch(e.request.url, { cache: 'no-store' })
       .then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));
