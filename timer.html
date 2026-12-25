@@ -256,9 +256,26 @@
   // ---------- אודיו ----------
   let ctx = null;
   const active = new Set();
+  // אייפון: Web Audio מושתק כשהטלפון על שקט. שני פתרונות:
+  // 1) audioSession 'playback' (ספארי 17+)  2) צליל שקט שמתנגן ב-<audio> ומעביר את הדף למצב "מדיה"
+  const keepAlive = (() => {
+    const n = 4000, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+    const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * 2, true);
+    const a = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' })));
+    a.loop = true; a.setAttribute('playsinline', '');
+    return a;
+  })();
+  const mediaOn = () => { keepAlive.play().catch(() => {}); };
+  const mediaOff = () => { keepAlive.pause(); };
   const getCtx = () => {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') ctx.resume();
+    mediaOn();
     return ctx;
   };
   function tone(out, freq, t0, dur, type = 'sine', peak = 0.3) {
@@ -300,7 +317,11 @@
     active.clear();
   }
   document.querySelectorAll('[data-preview]').forEach(b =>
-    b.addEventListener('click', () => { stopAll(); play($(b.dataset.preview).value); }));
+    b.addEventListener('click', () => {
+      stopAll();
+      const d = play($(b.dataset.preview).value);
+      setTimeout(() => { if (state !== 'running') mediaOff(); }, (d + 0.5) * 1000);
+    }));
 
   // ---------- טיימר ----------
   let state = 'idle';            // idle | running | paused | done
@@ -352,6 +373,7 @@
     render(0);
     const dur = play($('endSound').value, parseInt($('repeat').value) || 1);
     setTimeout(() => { if (state === 'done') { $('display').classList.remove('done'); } }, dur * 1000);
+    setTimeout(() => { if (state !== 'running') mediaOff(); }, (dur + 0.5) * 1000);
   }
   function begin() {            // התחלה חדשה מהזמן שהוגדר
     stopAll();
@@ -367,6 +389,7 @@
       remaining = endAt - Date.now();
       state = 'paused';
       render(remaining);
+      mediaOff();
     } else if (state === 'paused') {
       getCtx();
       startFrom(remaining);
