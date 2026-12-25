@@ -71,7 +71,12 @@
   h1 { margin:0; font-size:19px; font-weight:800; letter-spacing:.2px; }
   .iconBtn { width:44px; height:44px; border-radius:50%; border:0; display:grid; place-items:center; background:rgba(255,255,255,.14); color:#fff; }
   .iconBtn:hover { background:rgba(255,255,255,.24); }
-  .dial { position:relative; width:min(62vw, 260px, 34dvh); aspect-ratio:1; margin-top:4px; }
+  .stage { width:100%; display:flex; align-items:flex-end; justify-content:space-between; margin-top:4px; }
+  .ring1 { width:52px; flex:none; border:0; padding:0; background:none; color:#fff; font-size:13px; font-weight:500; line-height:1.15; display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .ring1 span { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.14); }
+  .ring1:hover span { background:rgba(255,255,255,.24); }
+  .ring1:active span { background:rgba(255,255,255,.4); }
+  .dial { position:relative; width:min(60vw, 260px, 34dvh); aspect-ratio:1; }
   .dial svg { width:100%; height:100%; transform:rotate(-90deg); }
   .dial circle { fill:none; stroke-width:7; }
   .track { stroke:var(--track); }
@@ -87,7 +92,7 @@
            padding:18px max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
   .row { display:flex; gap:10px; align-items:flex-end; }
   .wheelField { flex:1; display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--muted); text-align:center; }
-  .wheelField.narrow { flex:0 0 34%; }
+  .wheelField.narrow { flex:0 0 26%; }
   .wheelWrap { position:relative; border-radius:14px; background:var(--field); overflow:hidden; }
   .wheelWrap::after { content:""; position:absolute; top:var(--it); left:6px; right:6px; height:var(--it); border-radius:9px;
                       background:var(--band); box-shadow:0 1px 3px rgba(0,0,0,.12); pointer-events:none; }
@@ -135,9 +140,13 @@
   h2 { margin:0; font-size:18px; font-weight:700; }
   .modal .iconBtn { background:var(--field); color:var(--ink); }
   .modal .iconBtn:hover { background:var(--line); }
+  .modal { --it:26px; }
+  .modal .wItem { font-size:16px; }
+  .modal .wheelWrap { border-radius:12px; }
   .modal .row { margin-bottom:12px; }
+  .note { margin:-4px 0 10px; font-size:13px; color:var(--muted); }
+  .note[hidden] { display:none; }
   label { flex:1; display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--muted); }
-  label.narrow { flex:0 0 34%; }
   select { appearance:none; -webkit-appearance:none; width:100%; height:48px; border:0; border-radius:12px; padding:0 14px 0 34px; font:inherit; font-size:16px; color:var(--ink);
            background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a93a3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat left 10px center / 18px; }
   .sound { display:flex; gap:8px; }
@@ -197,6 +206,10 @@
       </div>
       <button id="themeBtn" class="iconBtn" type="button"></button>
     </header>
+    <div class="stage">
+    <button type="button" class="ring1" data-preview="endSound">
+      <span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500a6 6 0 1 1 12 0c0 5 2 6.500 2 6.500H4s2-1.500 2-6.500zM10 19.500a2 2 0 0 0 4 0"/></svg></span>צליל סיום
+    </button>
     <div class="dial" id="dial">
       <svg viewBox="0 0 200 200" aria-hidden="true">
         <circle class="track" cx="100" cy="100" r="90"/>
@@ -206,6 +219,10 @@
         <div class="display" id="display" role="timer">05:00</div>
         <div class="status" id="status">מוכן</div>
       </div>
+    </div>
+    <button type="button" class="ring1" data-preview="warnSound">
+      <span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L2.800 19.500h18.400zM12 10v4.200M12 16.900v.1"/></svg></span>צליל התראה
+    </button>
     </div>
   </section>
 
@@ -252,8 +269,8 @@
     <button type="button" class="iconBtn" data-close aria-label="סגור"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="row">
-    <div class="wheelField">סה״כ דקות<div class="wheelWrap"><div class="wheel" id="totalMinWheel"></div></div><input id="totalMin" type="hidden" value="30"></div>
-    <div class="wheelField">משתתפים<div class="wheelWrap"><div class="wheel" id="peopleWheel"></div></div><input id="people" type="hidden" value="6"></div>
+    <div class="wheelField">סה״כ דקות<div class="wheelWrap"><div class="wheel" id="totalMinWheel"></div></div><input id="totalMin" type="hidden" value="60"></div>
+    <div class="wheelField">משתתפים<div class="wheelWrap"><div class="wheel" id="peopleWheel"></div></div><input id="people" type="hidden" value="10"></div>
   </div>
   <button type="button" class="link" id="calcToggle" aria-expanded="false" aria-controls="calcBox">עזור בחישוב לפי שעות</button>
   <div class="row" id="calcBox" hidden>
@@ -270,6 +287,7 @@
       <input id="endH" type="hidden" value="9"><input id="endM" type="hidden" value="30">
     </div>
   </div>
+  <p class="note" id="calcNote" role="status" hidden></p>
   <div class="result">
     <div><span>לכל משתתף</span><strong id="perPerson" dir="ltr">05:00</strong></div>
     <button type="button" class="btn primary" id="applySplit">הגדר בטיימר</button>
@@ -285,15 +303,13 @@
     <label>צליל בסיום
       <span class="sound"><select id="endSound"></select><button type="button" data-preview="endSound" aria-label="נגן דוגמה"><svg class="ic solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.200v13.600a.6.6 0 0 0 .900.500l11-6.800a.6.6 0 0 0 0-1l-11-6.800a.6.6 0 0 0-.900.500z"/></svg></button></span>
     </label>
-    <label class="narrow">חזרות
-      <select id="repeat"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="5">5</option></select>
-    </label>
+    <div class="wheelField narrow">חזרות<div class="wheelWrap"><div class="wheel" id="repeatWheel"></div></div><input id="repeat" type="hidden" value="3"></div>
   </div>
   <div class="row">
     <label>צליל התראה לפני הסוף
       <span class="sound"><select id="warnSound"></select><button type="button" data-preview="warnSound" aria-label="נגן דוגמה"><svg class="ic solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.200v13.600a.6.6 0 0 0 .900.500l11-6.800a.6.6 0 0 0 0-1l-11-6.800a.6.6 0 0 0-.900.500z"/></svg></button></span>
     </label>
-    <div class="wheelField narrow">שניות לפני (0 = כבוי)<div class="wheelWrap"><div class="wheel" id="warnSecWheel"></div></div><input id="warnSec" type="hidden" value="20"></div>
+    <div class="wheelField narrow">שניות לפני<div class="wheelWrap"><div class="wheel" id="warnSecWheel"></div></div><input id="warnSec" type="hidden" value="20"></div>
   </div>
   <label>עוצמה <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
 </section>
@@ -395,11 +411,21 @@
 
   // ---------- שמירת הגדרות ----------
   const FIELDS = ['min', 'sec', 'endSound', 'warnSound', 'warnSec', 'repeat', 'vol', 'totalMin', 'people', 'startH', 'startM', 'endH', 'endM'];
+  // שעת התחלה/סיום: עד שהמשתמש משנה אותן בעצמו, הן נקבעות לפי השעה הנוכחית
+  let hoursTouched = false;
   try {
     const saved = JSON.parse(localStorage.getItem('timerSettings') || '{}');
+    // גרסה קודמת שמרה את ברירות המחדל הישנות (30 דקות, 6 משתתפים): מתחילים מהחדשות
+    if (saved._v !== 2) for (const k of ['totalMin', 'people', 'startH', 'startM', 'endH', 'endM']) delete saved[k];
     for (const f of FIELDS) if (saved[f] !== undefined) $(f).value = saved[f];
+    hoursTouched = saved.hoursTouched === true;
   } catch {}
-  const save = () => { try { localStorage.setItem('timerSettings', JSON.stringify(Object.fromEntries(FIELDS.map(f => [f, $(f).value])))); } catch {} };
+  const save = () => {
+    try {
+      localStorage.setItem('timerSettings', JSON.stringify({
+        ...Object.fromEntries(FIELDS.map(f => [f, $(f).value])), _v: 2, hoursTouched }));
+    } catch {}
+  };
 
   // ---------- אודיו ----------
   // כל צליל מחושב מראש לקובץ WAV ומתנגן דרך נגן <audio> אחד.
@@ -587,16 +613,17 @@
   $('restartBtn').addEventListener('click', begin);
 
   // ---------- גלגלות ----------
-  const ITEM_H = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--it')) || 34;
+  const ITEM_H = w => parseFloat(getComputedStyle(w).getPropertyValue('--it')) || 34;   // גובה שורה, לפי המקום שבו הגלגלת נמצאת
+  const two = n => String(n).padStart(2, '0');
   const wheels = {};
-  function buildWheel(id, max, min = 0, pad = true) {
+  function buildWheel(id, max, min = 0, text = two) {
     const w = $(id + 'Wheel'), inp = $(id);
     const mark = v => [...w.children].forEach((c, i) => c.classList.toggle('sel', i === v - min));
     for (let n = min; n <= max; n++) {
       const d = document.createElement('div');
       d.className = 'wItem';
-      d.textContent = pad ? String(n).padStart(2, '0') : String(n);
-      d.addEventListener('click', () => w.scrollTo({ top: (n - min) * ITEM_H(), behavior: 'smooth' }));
+      d.textContent = text(n);
+      d.addEventListener('click', () => w.scrollTo({ top: (n - min) * ITEM_H(w), behavior: 'smooth' }));
       w.appendChild(d);
     }
     let raf = 0;
@@ -604,14 +631,14 @@
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         if (!w.offsetParent) return;      // הגלגלת הוסתרה בינתיים: המיקום שלה כבר לא אומר כלום
-        const v = Math.min(max, Math.max(min, min + Math.round(w.scrollTop / ITEM_H())));
+        const v = Math.min(max, Math.max(min, min + Math.round(w.scrollTop / ITEM_H(w))));
         mark(v);
         if (String(v) !== inp.value) { inp.value = v; inp.dispatchEvent(new Event('input')); }
       });
     });
     wheels[id] = val => {
       const v = Math.min(max, Math.max(min, parseInt(val) || min));
-      inp.value = v; w.scrollTop = (v - min) * ITEM_H(); mark(v);
+      inp.value = v; w.scrollTop = (v - min) * ITEM_H(w); mark(v);
     };
     wheels[id](inp.value);
   }
@@ -632,7 +659,8 @@
     $('perPerson').textContent = fmt(perPersonSec() * 1000);
     $('splitSum').textContent = $('people').value + ' משתתפים · ' + fmt(perPersonSec() * 1000) + ' לכל אחד';
     const w = parseInt($('warnSec').value) || 0;
-    $('soundSum').textContent = SOUNDS[$('endSound').value] + ' · ' + (w ? 'התראה ' + w + ' שנ׳ לפני הסוף' : 'ללא התראה');
+    const rep = parseInt($('repeat').value) || 1;
+    $('soundSum').textContent = SOUNDS[$('endSound').value] + (rep > 1 ? ' ×' + rep : '') + ' · ' +(w ? 'התראה ' + w + ' שנ׳ לפני הסוף' : 'ללא התראה');
   };
   // שינוי כשהטיימר לא פעיל מעדכן את התצוגה
   const idleUpdate = () => {
@@ -645,22 +673,37 @@
   FIELDS.forEach(f => $(f).addEventListener('input', idleUpdate));
 
   // עזרה בחישוב: סה״כ דקות = שעת סיום פחות שעת התחלה
+  const MAX_TOTAL = 60;
   const TIME_IDS = ['startH', 'startM', 'endH', 'endM'];
   const calcTotal = () => {
     const [sh, sm, eh, em] = TIME_IDS.map(id => parseInt($(id).value) || 0);
     let d = (eh * 60 + em) - (sh * 60 + sm);
     if (d <= 0) d += 24 * 60;            // סיום אחרי חצות
+    $('calcNote').hidden = d <= MAX_TOTAL;
+    $('calcNote').textContent = 'בין השעות יש ' + d + ' דקות. החישוב לפי המקסימום, ' + MAX_TOTAL + ' דקות.';
     wheels.totalMin(d);
     updateSums();
     save();
   };
-  TIME_IDS.forEach(f => $(f).addEventListener('input', calcTotal));
+  // אירוע input מגיע רק מגלילה של המשתמש (קביעה מהקוד לא שולחת אותו)
+  TIME_IDS.forEach(f => $(f).addEventListener('input', () => { hoursTouched = true; calcTotal(); }));
   $('calcToggle').addEventListener('click', () => {
     const box = $('calcBox'), open = box.hidden;
     box.hidden = !open;
     $('calcToggle').setAttribute('aria-expanded', open);
     $('calcToggle').textContent = open ? 'סגור את החישוב לפי שעות' : 'עזור בחישוב לפי שעות';
-    if (open) { syncWheels(box); calcTotal(); }
+    if (!open) { $('calcNote').hidden = true; return; }
+    // ברירת מחדל: התחלה = השעה עכשיו, סיום = התחלה + סה״כ הדקות. מה שהמשתמש שינה נשאר.
+    if (!hoursTouched) {
+      const now = new Date();
+      $('startH').value = now.getHours();
+      $('startM').value = now.getMinutes();
+      const end = (now.getHours() * 60 + now.getMinutes() + (parseInt($('totalMin').value) || 0)) % (24 * 60);
+      $('endH').value = Math.floor(end / 60);
+      $('endM').value = end % 60;
+    }
+    syncWheels(box);
+    calcTotal();
   });
 
   // ---------- גיליונות נשלפים ----------
@@ -699,11 +742,12 @@
 
   buildWheel('min', 99);
   buildWheel('sec', 59);
-  buildWheel('totalMin', 600, 1, false);
-  buildWheel('people', 30, 1, false);
+  buildWheel('totalMin', MAX_TOTAL, 1, String);
+  buildWheel('people', 30, 1, String);
   buildWheel('startH', 23); buildWheel('startM', 59);
   buildWheel('endH', 23);   buildWheel('endM', 59);
-  buildWheel('warnSec', 300, 0, false);
+  buildWheel('warnSec', 300, 0, n => n ? String(n) : 'כבוי');
+  buildWheel('repeat', 10, 1, String);
   // גודל השורה בגלגלת משתנה עם גודל המסך: מיישרים מחדש
   window.addEventListener('resize', () => syncWheels(document));
   updateSums();
