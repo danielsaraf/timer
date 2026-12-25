@@ -72,6 +72,8 @@
   .iconBtn { width:44px; height:44px; border-radius:50%; border:0; display:grid; place-items:center; background:rgba(255,255,255,.14); color:#fff; }
   .iconBtn:hover { background:rgba(255,255,255,.24); }
   .stage { width:100%; display:flex; align-items:flex-end; justify-content:space-between; margin-top:4px; }
+  .side { align-self:stretch; display:flex; flex-direction:column; justify-content:space-between; }
+  #oneMin span { font-size:15px; font-weight:700; }
   .ring1 { width:52px; flex:none; border:0; padding:0; background:none; color:#fff; font-size:13px; font-weight:500; line-height:1.15; display:flex; flex-direction:column; align-items:center; gap:5px; }
   .ring1 span { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.14); }
   .ring1:hover span { background:rgba(255,255,255,.24); }
@@ -207,9 +209,12 @@
       <button id="themeBtn" class="iconBtn" type="button"></button>
     </header>
     <div class="stage">
+    <div class="side">
+    <button type="button" class="ring1" id="oneMin"><span dir="ltr">1:00</span>דקה אחת</button>
     <button type="button" class="ring1" data-preview="endSound">
       <span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500a6 6 0 1 1 12 0c0 5 2 6.500 2 6.500H4s2-1.500 2-6.500zM10 19.500a2 2 0 0 0 4 0"/></svg></span>צליל סיום
     </button>
+    </div>
     <div class="dial" id="dial">
       <svg viewBox="0 0 200 200" aria-hidden="true">
         <circle class="track" cx="100" cy="100" r="90"/>
@@ -611,6 +616,16 @@
     } else begin();
   });
   $('restartBtn').addEventListener('click', begin);
+  // קיצור: מכוון לדקה אחת ומחכה ל"התחל" (עוצר ספירה קודמת אם יש)
+  $('oneMin').addEventListener('click', () => {
+    clearInterval(timer);
+    stopAll();
+    state = 'idle';
+    warned = false;
+    wheels.min(1);
+    wheels.sec(0);
+    idleUpdate();
+  });
 
   // ---------- גלגלות ----------
   const ITEM_H = w => parseFloat(getComputedStyle(w).getPropertyValue('--it')) || 34;   // גובה שורה, לפי המקום שבו הגלגלת נמצאת
