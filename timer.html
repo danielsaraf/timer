@@ -2,137 +2,260 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>טיימר</title>
+<meta name="claude:search" content="טיימר לספירה לאחור בעברית (countdown timer). בוחרים דקות ושניות בגלגלות, מתחילים, ושומעים פעמון בסיום והתראה כמה שניות לפני הסוף. אפשר לחלק זמן כולל בין משתתפים לפי שעת התחלה וסיום. מסך אחד עם טבעת התקדמות על רקע כחול, מצב יום ולילה.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#2f6fed">
+<meta name="theme-color" content="#2f5bff">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="טיימר">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap">
+<script>
+  // קובעים יום/לילה לפני שהדף מצויר, כדי שלא יהבהב
+  (function () {
+    var s = null, r = document.documentElement;
+    try { s = localStorage.getItem('timerSkin'); } catch (e) {}
+    if (s !== 'dark' && s !== 'light') s = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    r.dataset.skin = s === 'dark' ? 'dark' : 'light';
+  })();
+</script>
 <style>
+  /* VOICE: מוצר מסחרי, נקי ובטוח בעצמו
+     IDEA: שעון עצר של מנחה: שדה צבע אחד שמשנה גוון כשהזמן אוזל
+     PICTURE: טבעת ההתקדמות עם הספרות הגדולות
+     COLOUR: כחול אולטרה-מרין, לבן, דיו; כתום להתראה, אדום לסיום
+     LAYOUT: שדה צבע למעלה, גיליון לבן עם הפקדים למטה, הגדרות בגיליונות נשלפים */
   :root {
-    --bg: #f4f5f7; --card: #ffffff; --text: #1d2430; --muted: #6b7482;
-    --accent: #2f6fed; --accent-ink: #fff; --border: #dfe3ea; --warn: #e08a00; --done: #d6336c;
+    color-scheme: light;
+    --hero:#2f5bff; --hero-warn:#e8590c; --hero-done:#d92d3a;
+    --ring:#fff; --track:rgba(255,255,255,.24);
+    --sheet:#fff; --ink:#12151c; --muted:#667085; --line:#e6e8ec; --field:#f2f3f5; --band:#fff;
+    --accent:#2f5bff; --accent-ink:#fff; --tint:#e9eeff;
+    --it:36px;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg:#11141a; --card:#1a1f28; --text:#e8ebf0; --muted:#8e97a6; --border:#2a313d; --accent:#5b8cff; --warn:#f0a020; --done:#ff5c8a; }
+  :root[data-skin="dark"] {
+    color-scheme: dark;
+    --hero:#131c4d; --hero-warn:#7c3306; --hero-done:#7d1422;
+    --ring:#93a6ff; --track:rgba(255,255,255,.12);
+    --sheet:#15171d; --ink:#eef0f4; --muted:#9aa3b2; --line:#272b35; --field:#1e2129; --band:#2f3440;
+    --accent:#6f8bff; --accent-ink:#0b1030; --tint:#1f2748;
   }
-  :root[data-theme="dark"] { --bg:#11141a; --card:#1a1f28; --text:#e8ebf0; --muted:#8e97a6; --border:#2a313d; --accent:#5b8cff; --warn:#f0a020; --done:#ff5c8a; }
-  :root[data-skin="light"]  { color-scheme:light; --bg:#f4f5f7; --card:#fff; --text:#1d2430; --muted:#6b7482; --border:#dfe3ea; --accent:#2f6fed; --accent-ink:#fff; --warn:#e08a00; --done:#d6336c; }
-  :root[data-skin="dark"]   { color-scheme:dark; --bg:#11141a; --card:#1a1f28; --text:#e8ebf0; --muted:#8e97a6; --border:#2a313d; --accent:#5b8cff; --accent-ink:#fff; --warn:#f0a020; --done:#ff5c8a; }
-  * { box-sizing: border-box; min-width:0; }
-  :root { --it:34px; --panel: color-mix(in srgb, var(--bg) 70%, var(--card)); }
-  html, body { background:var(--bg); }
-  body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center; color:var(--text);
-         font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; padding:16px; -webkit-tap-highlight-color:transparent; }
-  body.kb { padding-bottom:60vh; }   /* מקום לגלילה כשהמקלדת פתוחה */
-  .card { width:100%; max-width:420px; background:var(--card); border:1px solid var(--border); border-radius:20px; padding:16px 18px 18px;
-          box-shadow:0 10px 30px rgba(0,0,0,.06); }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  h1 { margin:0; font-size:15px; font-weight:600; color:var(--muted); letter-spacing:.2px; }
-  .themeBtn { width:34px; height:34px; padding:0; border-radius:50%; font-size:17px; line-height:1; display:grid; place-items:center; background:var(--panel); border-color:transparent; }
-  .display { font-size:clamp(54px, 18vw, 76px); font-weight:700; text-align:center; font-variant-numeric: tabular-nums; direction:ltr; line-height:1; letter-spacing:-1px; margin:2px 0 0; transition:color .2s; }
-  .display.warn { color:var(--warn); }
-  .display.done { color:var(--done); animation: pulse .8s infinite; }
+  * { box-sizing:border-box; min-width:0; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--hero); color:var(--ink); overflow-x:clip; transition:background-color .4s;
+         font:16px/1.4 Heebo, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; -webkit-tap-highlight-color:transparent; }
+  body[data-state="warn"] { --hero:var(--hero-warn); --ring:#fff; }
+  body[data-state="done"] { --hero:var(--hero-done); --ring:#fff; }
+  body.locked { overflow:hidden; }
+  button { font:inherit; cursor:pointer; color:inherit; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .hero button:focus-visible { outline-color:#fff; }
+  svg { display:block; }
+  .ic { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .ic.solid { fill:currentColor; stroke:none; }
+
+  .app { min-height:100%; max-width:460px; margin:0 auto; display:flex; flex-direction:column; }
+
+  /* ---- שדה הצבע העליון ---- */
+  .hero { color:#fff; display:flex; flex-direction:column; align-items:center;
+          padding:max(10px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 18px max(18px, env(safe-area-inset-left)); }
+  header { width:100%; display:flex; align-items:center; justify-content:space-between; }
+  .brand { display:flex; align-items:center; gap:8px; }
+  .brand .ic { width:26px; height:26px; stroke-width:2.2; }
+  h1 { margin:0; font-size:19px; font-weight:800; letter-spacing:.2px; }
+  .iconBtn { width:44px; height:44px; border-radius:50%; border:0; display:grid; place-items:center; background:rgba(255,255,255,.14); color:#fff; }
+  .iconBtn:hover { background:rgba(255,255,255,.24); }
+  .dial { position:relative; width:min(62vw, 260px, 34dvh); aspect-ratio:1; margin-top:4px; }
+  .dial svg { width:100%; height:100%; transform:rotate(-90deg); }
+  .dial circle { fill:none; stroke-width:7; }
+  .track { stroke:var(--track); }
+  .prog { stroke:var(--ring); stroke-linecap:round; stroke-dasharray:565.49; transition:stroke-dashoffset .12s linear, stroke .4s; }
+  .dialText { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .display { font-size:clamp(40px, min(15.5vw, 8.4dvh), 66px); font-weight:700; line-height:1; direction:ltr; font-variant-numeric:tabular-nums; letter-spacing:-.5px; }
+  .status { font-size:14px; font-weight:500; opacity:.88; margin-top:6px; }
+  .dial.ringing { animation:pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity:.45; } }
-  @media (prefers-reduced-motion: reduce) { .display.done { animation:none; } }
-  .bar { height:4px; background:var(--border); border-radius:2px; margin:10px 0 12px; overflow:hidden; }
-  .bar > div { height:100%; width:100%; background:var(--accent); border-radius:2px; transform-origin:right; transition:transform .1s linear; }
-  .row { display:flex; gap:8px; margin-bottom:10px; align-items:flex-end; }
-  label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); flex:1; }
-  label.narrow { flex:0 0 32%; }
-  input, select { font:inherit; font-size:16px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); width:100%; height:36px; }
-  .sound { display:flex; gap:6px; }
-  .sound select { flex:1; }
-  .sound button { width:36px; height:36px; padding:0; flex:none; }
-  button { font:inherit; cursor:pointer; border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:8px; padding:6px 12px; }
-  button:hover { border-color:var(--accent); }
-  button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
-  .main { display:flex; gap:8px; margin-top:14px; }
-  .main button { flex:1; height:48px; padding:0 8px; font-size:16px; font-weight:600; border-radius:12px; }
-  .main .primary { flex:1.3; }
-  .main button { white-space:nowrap; }
-  .primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
-  input[type=range] { padding:0; height:28px; border:0; background:none; accent-color:var(--accent); }
-  /* גלגלת בחירה כמו בשעון מעורר */
-  .wheelField { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); flex:1; text-align:center; }
-  .wheelField.narrow { flex:0 0 32%; }
-  .wheelWrap { position:relative; border-radius:10px; background:var(--card); border:1px solid var(--border); overflow:hidden; }
-  .wheelWrap::after { content:""; position:absolute; top:var(--it); left:6px; right:6px; height:var(--it); border-radius:6px;
-                      background:color-mix(in srgb, var(--accent) 12%, transparent); pointer-events:none; }
-  .wheel { position:relative; z-index:1; height:calc(var(--it) * 3); overflow-y:auto; scroll-snap-type:y mandatory; padding:var(--it) 0; scrollbar-width:none; overscroll-behavior:contain; touch-action:pan-y;
+
+  /* ---- גיליון הפקדים ---- */
+  .sheet { flex:1; background:var(--sheet); border-radius:28px 28px 0 0; display:flex; flex-direction:column; gap:14px;
+           padding:18px max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+  .row { display:flex; gap:10px; align-items:flex-end; }
+  .wheelField { flex:1; display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--muted); text-align:center; }
+  .wheelField.narrow { flex:0 0 34%; }
+  .wheelWrap { position:relative; border-radius:14px; background:var(--field); overflow:hidden; }
+  .wheelWrap::after { content:""; position:absolute; top:var(--it); left:6px; right:6px; height:var(--it); border-radius:9px;
+                      background:var(--band); box-shadow:0 1px 3px rgba(0,0,0,.12); pointer-events:none; }
+  .wheel { position:relative; z-index:1; height:calc(var(--it) * 3); overflow-y:auto; scroll-snap-type:y mandatory; padding:var(--it) 0;
+           scrollbar-width:none; overscroll-behavior:contain; touch-action:pan-y;
            -webkit-mask-image:linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image:linear-gradient(transparent, #000 30%, #000 70%, transparent); }
   .wheel::-webkit-scrollbar { display:none; }
-  .wItem { height:var(--it); line-height:var(--it); scroll-snap-align:center; font-size:19px; font-variant-numeric:tabular-nums; color:var(--muted); cursor:pointer; user-select:none; }
-  .wItem.sel { color:var(--text); font-weight:700; }
-  .colon { font-size:22px; font-weight:700; line-height:var(--it); margin-bottom:calc(var(--it) + 1px); color:var(--muted); }
+  .wItem { height:var(--it); line-height:var(--it); scroll-snap-align:center; font-size:20px; font-variant-numeric:tabular-nums; color:var(--muted); cursor:pointer; user-select:none; }
+  .wItem.sel { color:var(--ink); font-weight:700; }
+  .colon { font-size:22px; font-weight:700; line-height:var(--it); margin-bottom:var(--it); color:var(--muted); }
   .colon.sm { font-size:18px; margin:0; }
-  /* אזורים מתקפלים */
-  .panel { background:var(--panel); border-radius:14px; padding:2px 12px; margin-top:8px; }
-  .toggle { width:100%; display:flex; justify-content:space-between; align-items:center; border:0; background:none; padding:10px 0; color:var(--text); font-size:14px; font-weight:600; }
-  .toggle span:last-child { color:var(--muted); font-size:12px; }
-  .toggle:hover { color:var(--accent); }
-  #splitBox, #soundBox { padding-bottom:10px; }
-  .link { border:0; background:none; color:var(--accent); padding:0 0 8px; font-size:13px; }
+
+  .opts { border:1px solid var(--line); border-radius:18px; overflow:hidden; }
+  .opt { width:100%; min-height:60px; display:flex; align-items:center; gap:12px; padding:9px 12px; background:none; border:0; text-align:start; }
+  .opt + .opt { border-top:1px solid var(--line); }
+  .opt:hover { background:var(--field); }
+  .opt .ico { width:38px; height:38px; flex:none; border-radius:11px; display:grid; place-items:center; background:var(--tint); color:var(--accent); }
+  .opt .txt { flex:1; }
+  .opt b { display:block; font-size:15px; font-weight:600; }
+  .opt small { display:block; font-size:13px; color:var(--muted); }
+  .opt .chev { width:18px; height:18px; color:var(--muted); flex:none; }
+
+  .main { display:flex; gap:10px; margin-top:auto; }
+  .btn { height:56px; border-radius:16px; border:0; display:flex; align-items:center; justify-content:center; gap:8px; white-space:nowrap; font-weight:700; font-size:17px; }
+  .primary { flex:1.6; background:var(--accent); color:var(--accent-ink); }
+  .primary:hover { filter:brightness(1.06); }
+  .ghost { flex:1; background:var(--field); color:var(--ink); font-weight:600; font-size:15px; }
+  .ghost:hover { background:var(--line); }
+  .iPause { display:none; }
+  body[data-state="running"] .iPlay, body[data-state="warn"] .iPlay { display:none; }
+  body[data-state="running"] .iPause, body[data-state="warn"] .iPause { display:block; }
+  .hint { display:none; margin:0; text-align:center; font-size:13px; color:var(--muted); }
+
+  /* ---- גיליונות נשלפים ---- */
+  #scrim { position:fixed; inset:0; z-index:20; background:rgba(8,10,20,.5); animation:fade .2s; }
+  .modal { position:fixed; inset-inline:0; bottom:0; z-index:21; max-width:460px; margin-inline:auto; max-height:92dvh; overflow-y:auto;
+           background:var(--sheet); color:var(--ink); border-radius:28px 28px 0 0; box-shadow:0 -10px 40px rgba(0,0,0,.25);
+           padding:8px max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+           animation:up .28s cubic-bezier(.2,.8,.2,1); }
+  .modal[hidden], #scrim[hidden] { display:none; }
+  .modal::before { content:""; display:block; width:40px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 4px; }
+  @keyframes up { from { transform:translateY(100%); } }
+  @keyframes fade { from { opacity:0; } }
+  .modalHead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+  h2 { margin:0; font-size:18px; font-weight:700; }
+  .modal .iconBtn { background:var(--field); color:var(--ink); }
+  .modal .iconBtn:hover { background:var(--line); }
+  .modal .row { margin-bottom:12px; }
+  label { flex:1; display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--muted); }
+  label.narrow { flex:0 0 34%; }
+  select { appearance:none; -webkit-appearance:none; width:100%; height:48px; border:0; border-radius:12px; padding:0 14px 0 34px; font:inherit; font-size:16px; color:var(--ink);
+           background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a93a3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat left 10px center / 18px; }
+  .sound { display:flex; gap:8px; }
+  .sound select { flex:1; }
+  .sound button { width:48px; height:48px; flex:none; border:0; border-radius:12px; display:grid; place-items:center; background:var(--tint); color:var(--accent); }
+  input[type=range] { width:100%; height:44px; margin:0; accent-color:var(--accent); }
+  .link { border:0; background:none; color:var(--accent); font-size:14px; font-weight:600; padding:0; height:40px; margin:-6px 0 4px; }
   #calcBox[hidden] { display:none; }
-  .timeField { flex:1; display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); text-align:center; }
-  .timeWheels { display:flex; align-items:center; gap:2px; }
+  .timeField { flex:1; display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--muted); text-align:center; }
+  .timeWheels { display:flex; align-items:center; gap:3px; }
   .timeWheels .wheelWrap { flex:1; }
-  .split { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:14px; }
-  .split strong { font-size:18px; font-variant-numeric: tabular-nums; }
-  .split button { height:34px; font-size:14px; }
-  .install { position:fixed; inset-inline:8px; bottom:calc(8px + env(safe-area-inset-bottom)); max-width:420px; margin-inline:auto;
-             display:flex; gap:8px; align-items:center; background:var(--card); color:var(--text); border:1px solid var(--border);
-             border-radius:12px; padding:10px 12px; box-shadow:0 6px 24px rgba(0,0,0,.2); font-size:14px; z-index:10; }
+  .result { display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--tint); border-radius:16px; padding:10px 14px 10px 10px; }
+  .result span { font-size:13px; color:var(--muted); }
+  .result strong { display:block; font-size:28px; font-weight:700; line-height:1.1; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .result .btn { height:48px; padding:0 18px; flex:none; font-size:15px; }
+
+  .install { position:fixed; inset-inline:10px; bottom:calc(10px + env(safe-area-inset-bottom)); z-index:30; max-width:440px; margin-inline:auto;
+             display:flex; gap:8px; align-items:center; background:var(--sheet); color:var(--ink); border:1px solid var(--line);
+             border-radius:16px; padding:10px 12px; box-shadow:0 10px 30px rgba(0,0,0,.25); font-size:14px; }
   .install[hidden] { display:none; }
   .install span { flex:1; }
-  .install .x { padding:6px 10px; }
-  /* טלפון: הכל במסך אחד */
+  .install .btn { height:44px; padding:0 16px; font-size:15px; flex:none; }
+  .install .x { width:44px; height:44px; border:0; border-radius:12px; background:var(--field); display:grid; place-items:center; flex:none; }
+
+  /* ---- טלפון ---- */
   @media (max-width:600px) {
-    :root { --it:30px; }
-    body { padding:6px; place-items:start center; padding-top:max(6px, env(safe-area-inset-top)); }
-    .card { border:0; box-shadow:none; padding:8px 10px 12px; border-radius:16px; }
-    .wItem { font-size:18px; }
-    .display { font-size:clamp(50px, 16vw, 64px); }
-    .bar { margin:8px 0 10px; }
-    .row { margin-bottom:8px; }
-    .toggle { padding:8px 0; }
-    .panel { margin-top:6px; }
-    .main { margin-top:10px; }
-    .main button { height:46px; }
+    :root { --it:32px; }
   }
   @media (max-width:600px) and (max-height:700px) {
     :root { --it:28px; }
-    .display { font-size:clamp(46px, 15vw, 60px); }
-    .main button { height:44px; }
+    .hero { padding-bottom:14px; }
+    .sheet { gap:10px; padding-top:14px; }
+    .opt { min-height:54px; padding-block:6px; }
+    .btn { height:52px; }
+  }
+  /* ---- מסך רחב: כרטיס במרכז שדה הצבע ---- */
+  @media (min-width:601px) {
+    .app { justify-content:center; padding:24px 16px; }
+    .sheet { flex:none; border-radius:28px; padding:22px; box-shadow:0 24px 60px rgba(0,0,0,.28); }
+    .main { margin-top:2px; }
+    .modal { bottom:24px; border-radius:28px; padding-inline:22px; padding-bottom:22px; }
+  }
+  @media (min-width:601px) and (hover:hover) { .hint { display:block; } }
+  @media (prefers-reduced-motion: reduce) {
+    .dial.ringing, .modal, #scrim { animation:none; }
+    .prog, body { transition:none; }
   }
 </style>
 </head>
-<body>
-<main class="card">
-  <header>
-    <h1>טיימר</h1>
-    <button id="themeBtn" class="themeBtn" type="button"></button>
-  </header>
-  <div class="display" id="display">05:00</div>
-  <div class="bar"><div id="bar"></div></div>
+<body data-state="idle">
+<div class="app">
+  <section class="hero">
+    <header>
+      <div class="brand">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.6M9.5 2.5h5M12 2.5v3.5"/></svg>
+        <h1>טיימר</h1>
+      </div>
+      <button id="themeBtn" class="iconBtn" type="button"></button>
+    </header>
+    <div class="dial" id="dial">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="track" cx="100" cy="100" r="90"/>
+        <circle class="prog" id="ring" cx="100" cy="100" r="90"/>
+      </svg>
+      <div class="dialText">
+        <div class="display" id="display" role="timer">05:00</div>
+        <div class="status" id="status">מוכן</div>
+      </div>
+    </div>
+  </section>
 
-  <div class="row" dir="ltr">
-    <div class="wheelField">דקות<div class="wheelWrap"><div class="wheel" id="minWheel"></div></div><input id="min" type="hidden" value="5"></div>
-    <div class="colon">:</div>
-    <div class="wheelField">שניות<div class="wheelWrap"><div class="wheel" id="secWheel"></div></div><input id="sec" type="hidden" value="0"></div>
+  <main class="sheet">
+    <div class="row" dir="ltr">
+      <div class="wheelField">דקות<div class="wheelWrap"><div class="wheel" id="minWheel"></div></div><input id="min" type="hidden" value="5"></div>
+      <div class="colon">:</div>
+      <div class="wheelField">שניות<div class="wheelWrap"><div class="wheel" id="secWheel"></div></div><input id="sec" type="hidden" value="0"></div>
+    </div>
+
+    <div class="opts">
+      <button type="button" class="opt" id="splitToggle" aria-expanded="false" aria-controls="splitBox">
+        <span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="7.5" r="3.5"/><path d="M3 19v-1a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v1M16 4.3a3.5 3.5 0 0 1 0 6.4M21 19v-1a4 4 0 0 0-2.5-3.7"/></svg></span>
+        <span class="txt"><b>חלוקת זמן בין משתתפים</b><small id="splitSum"></small></span>
+        <svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button type="button" class="opt" id="soundToggle" aria-expanded="false" aria-controls="soundBox">
+        <span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4s2-1.500 2-6.5zM10 19.500a2 2 0 0 0 4 0"/></svg></span>
+        <span class="txt"><b>צלילים</b><small id="soundSum"></small></span>
+        <svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="main">
+      <button id="startBtn" type="button" class="btn primary">
+        <svg class="ic solid iPlay" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.200v13.600a.6.6 0 0 0 .900.500l11-6.800a.6.6 0 0 0 0-1l-11-6.800a.6.6 0 0 0-.900.500z"/></svg>
+        <svg class="ic solid iPause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.500" y="5" width="4" height="14" rx="1.200"/><rect x="13.500" y="5" width="4" height="14" rx="1.200"/></svg>
+        <span id="startLabel">התחל</span>
+      </button>
+      <button id="restartBtn" type="button" class="btn ghost">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4.500h4.500"/></svg>
+        התחל מחדש
+      </button>
+    </div>
+    <p class="hint">מקש רווח: התחלה והשהיה</p>
+  </main>
+</div>
+
+<div id="scrim" hidden></div>
+
+<section class="modal" id="splitBox" role="dialog" aria-modal="true" aria-labelledby="splitTitle" hidden>
+  <div class="modalHead">
+    <h2 id="splitTitle">חלוקת זמן בין משתתפים</h2>
+    <button type="button" class="iconBtn" data-close aria-label="סגור"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-
-  <section class="panel">
-  <button type="button" class="toggle" id="splitToggle" aria-expanded="false" aria-controls="splitBox"><span>חלוקת זמן בין משתתפים</span><span id="splitArrow">▾</span></button>
-  <div id="splitBox" hidden>
   <div class="row">
     <div class="wheelField">סה״כ דקות<div class="wheelWrap"><div class="wheel" id="totalMinWheel"></div></div><input id="totalMin" type="hidden" value="30"></div>
     <div class="wheelField">משתתפים<div class="wheelWrap"><div class="wheel" id="peopleWheel"></div></div><input id="people" type="hidden" value="6"></div>
   </div>
-  <button type="button" class="link" id="calcToggle" aria-expanded="false" aria-controls="calcBox">עזור בחישוב ▾</button>
+  <button type="button" class="link" id="calcToggle" aria-expanded="false" aria-controls="calcBox">עזור בחישוב לפי שעות</button>
   <div class="row" id="calcBox" hidden>
     <div class="timeField">שעת התחלה
       <div class="timeWheels" dir="ltr">
@@ -147,44 +270,38 @@
       <input id="endH" type="hidden" value="9"><input id="endM" type="hidden" value="30">
     </div>
   </div>
-  <div class="split">
-    <span>לכל משתתף: <strong id="perPerson" dir="ltr">05:00</strong></span>
-    <button type="button" id="applySplit">הגדר בטיימר</button>
+  <div class="result">
+    <div><span>לכל משתתף</span><strong id="perPerson" dir="ltr">05:00</strong></div>
+    <button type="button" class="btn primary" id="applySplit">הגדר בטיימר</button>
   </div>
-  </div>
-  </section>
+</section>
 
-  <section class="panel">
-  <button type="button" class="toggle" id="soundToggle" aria-expanded="false" aria-controls="soundBox"><span>צלילים</span><span id="soundArrow">▾</span></button>
-  <div id="soundBox" hidden>
+<section class="modal" id="soundBox" role="dialog" aria-modal="true" aria-labelledby="soundTitle" hidden>
+  <div class="modalHead">
+    <h2 id="soundTitle">צלילים</h2>
+    <button type="button" class="iconBtn" data-close aria-label="סגור"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
   <div class="row">
     <label>צליל בסיום
-      <span class="sound"><select id="endSound"></select><button type="button" data-preview="endSound" title="נגן דוגמה">▶</button></span>
+      <span class="sound"><select id="endSound"></select><button type="button" data-preview="endSound" aria-label="נגן דוגמה"><svg class="ic solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.200v13.600a.6.6 0 0 0 .900.500l11-6.800a.6.6 0 0 0 0-1l-11-6.800a.6.6 0 0 0-.900.500z"/></svg></button></span>
     </label>
     <label class="narrow">חזרות
       <select id="repeat"><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option><option value="5">5</option></select>
     </label>
   </div>
   <div class="row">
-    <label>צליל התראה
-      <span class="sound"><select id="warnSound"></select><button type="button" data-preview="warnSound" title="נגן דוגמה">▶</button></span>
+    <label>צליל התראה לפני הסוף
+      <span class="sound"><select id="warnSound"></select><button type="button" data-preview="warnSound" aria-label="נגן דוגמה"><svg class="ic solid" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.200v13.600a.6.6 0 0 0 .900.500l11-6.800a.6.6 0 0 0 0-1l-11-6.800a.6.6 0 0 0-.900.500z"/></svg></button></span>
     </label>
-    <div class="wheelField narrow">שניות לפני (0=כבוי)<div class="wheelWrap"><div class="wheel" id="warnSecWheel"></div></div><input id="warnSec" type="hidden" value="20"></div>
+    <div class="wheelField narrow">שניות לפני (0 = כבוי)<div class="wheelWrap"><div class="wheel" id="warnSecWheel"></div></div><input id="warnSec" type="hidden" value="20"></div>
   </div>
   <label>עוצמה <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
-  </div>
-  </section>
-
-  <div class="main">
-    <button id="startBtn" class="primary">התחל</button>
-    <button id="restartBtn">↻ התחל מחדש</button>
-  </div>
-</main>
+</section>
 
 <div id="installBar" class="install" role="dialog" aria-label="התקנה" hidden>
   <span id="installText">התקינו את הטיימר כאפליקציה בטלפון</span>
-  <button id="installBtn" type="button" class="primary">התקן</button>
-  <button id="installClose" type="button" class="x" aria-label="סגור">✕</button>
+  <button id="installBtn" type="button" class="btn primary">התקן</button>
+  <button id="installClose" type="button" class="x" aria-label="סגור"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 
 <script>
@@ -204,24 +321,28 @@
   $('endSound').value = 'bell';
   $('warnSound').value = 'ding';
 
-  // ---------- ערכת נושא ----------
-  let skinNow = 'light';
-  const setSkin = skin => {
+  // ---------- יום / לילה ----------
+  const SUN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg>';
+  const MOON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></svg>';
+  // צבע שורת המצב של הטלפון עוקב אחרי שדה הצבע
+  const syncThemeColor = () => {
+    const c = getComputedStyle(document.body).getPropertyValue('--hero').trim();
+    if (c) document.querySelector('meta[name="theme-color"]').content = c;
+  };
+  let skinNow = document.documentElement.dataset.skin === 'dark' ? 'dark' : 'light';
+  const setSkin = (skin, remember) => {
     skinNow = skin;
     document.documentElement.dataset.skin = skin;
     // הכפתור מציג את המצב שאליו יעבור
     const toDay = skin === 'dark';
-    $('themeBtn').innerHTML = toDay ? '☀&#xFE0E;' : '☾&#xFE0E;';
+    $('themeBtn').innerHTML = toDay ? SUN : MOON;
     $('themeBtn').title = toDay ? 'מצב יום' : 'מצב לילה';
     $('themeBtn').setAttribute('aria-label', $('themeBtn').title);
-    try { localStorage.setItem('timerSkin', skin); } catch {}
+    syncThemeColor();
+    if (remember) try { localStorage.setItem('timerSkin', skin); } catch {}
   };
-  $('themeBtn').addEventListener('click', () => setSkin(skinNow === 'dark' ? 'light' : 'dark'));
-  let savedSkin = '';
-  try { savedSkin = localStorage.getItem('timerSkin') || ''; } catch {}
-  if (savedSkin !== 'light' && savedSkin !== 'dark')
-    savedSkin = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  setSkin(savedSkin);
+  $('themeBtn').addEventListener('click', () => setSkin(skinNow === 'dark' ? 'light' : 'dark', true));
+  setSkin(skinNow, false);
 
   // ---------- התקנה כאפליקציה ----------
   const inFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
@@ -244,7 +365,7 @@
     });
     // אייפון: אין חלון התקנה, רק הוראות
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (isIOS) showInstall('להתקנה: לחצו על "שיתוף" ⎙ ואז על "הוסף למסך הבית"', false);
+    if (isIOS) showInstall('להתקנה: לחצו על "שיתוף" ואז על "הוסף למסך הבית"', false);
   }
   $('installBtn').addEventListener('click', async () => {
     if (!deferredPrompt) return;
@@ -271,24 +392,6 @@
   keepAwake();
   document.addEventListener('visibilitychange', keepAwake);   // חוזרים לאפליקציה: מבקשים שוב
   document.addEventListener('click', keepAwake);              // יש דפדפנים שמאשרים רק אחרי לחיצה
-
-  // ---------- מקלדת בטלפון: לגלול את השדה הפעיל לאמצע המסך ----------
-  const showField = () => {
-    const el = document.activeElement;
-    if (el && el.tagName === 'INPUT' && el.type !== 'range') el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  };
-  document.addEventListener('focusin', e => {
-    if (e.target.tagName !== 'INPUT' || e.target.type === 'range') return;
-    document.body.classList.add('kb');
-    setTimeout(showField, 300);
-  });
-  document.addEventListener('focusout', () => {
-    setTimeout(() => {
-      const el = document.activeElement;
-      if (!el || el.tagName !== 'INPUT' || el.type === 'range') document.body.classList.remove('kb');
-    }, 100);
-  });
-  if (window.visualViewport) visualViewport.addEventListener('resize', showField);
 
   // ---------- שמירת הגדרות ----------
   const FIELDS = ['min', 'sec', 'endSound', 'warnSound', 'warnSec', 'repeat', 'vol', 'totalMin', 'people', 'startH', 'startM', 'endH', 'endM'];
@@ -413,15 +516,23 @@
     const s = Math.max(0, Math.ceil(ms / 1000));
     return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   };
+  const RING = 2 * Math.PI * 90;
+  const STATUS = { idle: 'מוכן', running: 'בספירה', warn: 'עוד רגע נגמר', paused: 'מושהה', done: 'הזמן נגמר' };
   function render(ms) {
     const txt = fmt(ms);
     $('display').textContent = txt;
     document.title = state === 'running' ? txt + ' • טיימר' : 'טיימר';
-    $('bar').style.transform = `scaleX(${total ? Math.max(0, ms / total) : 1})`;
-    const warnMs = (parseInt($('warnSec').value) || 0) * 1000;
-    $('display').classList.toggle('warn', state === 'running' && warnMs > 0 && warned);
-    $('display').classList.toggle('done', state === 'done');
-    $('startBtn').textContent = state === 'running' ? 'השהה' : state === 'paused' ? 'המשך' : 'התחל';
+    $('ring').style.strokeDashoffset = RING * (1 - (total ? Math.max(0, Math.min(1, ms / total)) : 1));
+    $('ring').style.opacity = ms > 0 ? 1 : 0;      // בלי נקודה שנשארת כשהטבעת ריקה
+    $('dial').classList.toggle('ringing', state === 'done');
+    // מצב התצוגה קובע את צבע השדה העליון, את הכיתוב ואת כפתור ההפעלה
+    const view = state === 'running' && warned ? 'warn' : state;
+    if (document.body.dataset.state !== view) {
+      document.body.dataset.state = view;
+      $('status').textContent = STATUS[view];
+      $('startLabel').textContent = state === 'running' ? 'השהה' : state === 'paused' ? 'המשך' : 'התחל';
+      syncThemeColor();
+    }
   }
   function tick() {
     const left = endAt - Date.now();
@@ -447,13 +558,13 @@
     remaining = 0;
     render(0);
     const dur = play($('endSound').value, parseInt($('repeat').value) || 1);
-    setTimeout(() => { if (state === 'done') { $('display').classList.remove('done'); } }, dur * 1000);
+    setTimeout(() => { if (state === 'done') $('dial').classList.remove('ringing'); }, dur * 1000);
     setTimeout(() => { if (state !== 'running') mediaOff(); }, (dur + 0.5) * 1000);
   }
   function begin() {            // התחלה חדשה מהזמן שהוגדר
     stopAll();
     total = readDuration();
-    if (total <= 0) { $('min').focus(); return; }
+    if (total <= 0) return;
     warned = false;
     getCtx();
     // מכינים מראש את הצלילים כדי שיתנגנו מיד
@@ -475,7 +586,6 @@
   });
   $('restartBtn').addEventListener('click', begin);
 
-  // שינוי זמן כשהטיימר לא פעיל מעדכן את התצוגה
   // ---------- גלגלות ----------
   const ITEM_H = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--it')) || 34;
   const wheels = {};
@@ -493,6 +603,7 @@
     w.addEventListener('scroll', () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
+        if (!w.offsetParent) return;      // הגלגלת הוסתרה בינתיים: המיקום שלה כבר לא אומר כלום
         const v = Math.min(max, Math.max(min, min + Math.round(w.scrollTop / ITEM_H())));
         mark(v);
         if (String(v) !== inp.value) { inp.value = v; inp.dispatchEvent(new Event('input')); }
@@ -504,15 +615,10 @@
     };
     wheels[id](inp.value);
   }
-  const idleUpdate = () => {
-    save();
-    if (state === 'idle' || state === 'done') {
-      state = 'idle'; total = readDuration(); render(total);
-    }
-  };
-  FIELDS.forEach(f => $(f).addEventListener('input', idleUpdate));
-  document.addEventListener('keydown', e => {
-    if (e.code === 'Space' && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); $('startBtn').click(); }
+  // מיישר מחדש את הגלגלות שבתוך אזור (גלגלת מוסתרת לא נגללת)
+  const syncWheels = root => root.querySelectorAll('.wheel').forEach(w => {
+    const id = w.id.replace('Wheel', '');
+    if (w.offsetParent && wheels[id]) wheels[id]($(id).value);
   });
 
   // ---------- חלוקת זמן בין משתתפים ----------
@@ -521,35 +627,23 @@
     const n = Math.max(1, parseInt($('people').value) || 1);
     return Math.floor(tot * 60 / n);
   };
-  const updateSplit = () => { $('perPerson').textContent = fmt(perPersonSec() * 1000); };
-  ['totalMin', 'people'].forEach(f => $(f).addEventListener('input', updateSplit));
-  $('splitToggle').addEventListener('click', () => {
-    const box = $('splitBox'), open = box.hidden;
-    box.hidden = !open;
-    $('splitToggle').setAttribute('aria-expanded', open);
-    $('splitArrow').textContent = open ? '▴' : '▾';
-    if (open) {
-      if (!$('soundBox').hidden) $('soundToggle').click();   // רק אזור אחד פתוח, כדי שהכל ייכנס במסך
-      wheels.totalMin($('totalMin').value); wheels.people($('people').value);
-      if (!$('calcBox').hidden) TIME_IDS.forEach(id => wheels[id]($(id).value));
+  // שורות הסיכום במסך הראשי
+  const updateSums = () => {
+    $('perPerson').textContent = fmt(perPersonSec() * 1000);
+    $('splitSum').textContent = $('people').value + ' משתתפים · ' + fmt(perPersonSec() * 1000) + ' לכל אחד';
+    const w = parseInt($('warnSec').value) || 0;
+    $('soundSum').textContent = SOUNDS[$('endSound').value] + ' · ' + (w ? 'התראה ' + w + ' שנ׳ לפני הסוף' : 'ללא התראה');
+  };
+  // שינוי כשהטיימר לא פעיל מעדכן את התצוגה
+  const idleUpdate = () => {
+    save();
+    updateSums();
+    if (state === 'idle' || state === 'done') {
+      state = 'idle'; total = readDuration(); render(total);
     }
-  });
-  $('soundToggle').addEventListener('click', () => {
-    const box = $('soundBox'), open = box.hidden;
-    box.hidden = !open;
-    $('soundToggle').setAttribute('aria-expanded', open);
-    $('soundArrow').textContent = open ? '▴' : '▾';
-    if (open) {
-      if (!$('splitBox').hidden) $('splitToggle').click();
-      wheels.warnSec($('warnSec').value);
-    }
-  });
-  $('applySplit').addEventListener('click', () => {
-    const s = perPersonSec();
-    wheels.min(Math.floor(s / 60));
-    wheels.sec(s % 60);
-    idleUpdate();
-  });
+  };
+  FIELDS.forEach(f => $(f).addEventListener('input', idleUpdate));
+
   // עזרה בחישוב: סה״כ דקות = שעת סיום פחות שעת התחלה
   const TIME_IDS = ['startH', 'startM', 'endH', 'endM'];
   const calcTotal = () => {
@@ -557,7 +651,7 @@
     let d = (eh * 60 + em) - (sh * 60 + sm);
     if (d <= 0) d += 24 * 60;            // סיום אחרי חצות
     wheels.totalMin(d);
-    updateSplit();
+    updateSums();
     save();
   };
   TIME_IDS.forEach(f => $(f).addEventListener('input', calcTotal));
@@ -565,11 +659,44 @@
     const box = $('calcBox'), open = box.hidden;
     box.hidden = !open;
     $('calcToggle').setAttribute('aria-expanded', open);
-    $('calcToggle').textContent = open ? 'עזור בחישוב ▴' : 'עזור בחישוב ▾';
-    if (open) { TIME_IDS.forEach(id => wheels[id]($(id).value)); calcTotal(); }
+    $('calcToggle').textContent = open ? 'סגור את החישוב לפי שעות' : 'עזור בחישוב לפי שעות';
+    if (open) { syncWheels(box); calcTotal(); }
   });
 
-  updateSplit();
+  // ---------- גיליונות נשלפים ----------
+  const SHEETS = { splitToggle: $('splitBox'), soundToggle: $('soundBox') };
+  let opener = null;
+  const closeSheets = () => {
+    for (const id in SHEETS) { SHEETS[id].hidden = true; $(id).setAttribute('aria-expanded', false); }
+    $('scrim').hidden = true;
+    document.body.classList.remove('locked');
+    if (opener) opener.focus();
+    opener = null;
+  };
+  for (const id in SHEETS) $(id).addEventListener('click', () => {
+    closeSheets();
+    opener = $(id);
+    SHEETS[id].hidden = false;
+    $('scrim').hidden = false;
+    document.body.classList.add('locked');
+    opener.setAttribute('aria-expanded', true);
+    syncWheels(SHEETS[id]);
+    SHEETS[id].querySelector('[data-close]').focus();
+  });
+  $('scrim').addEventListener('click', closeSheets);
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
+  $('applySplit').addEventListener('click', () => {
+    const s = perPersonSec();
+    closeSheets();
+    wheels.min(Math.floor(s / 60));
+    wheels.sec(s % 60);
+    idleUpdate();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeSheets();
+    if (e.code === 'Space' && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); $('startBtn').click(); }
+  });
+
   buildWheel('min', 99);
   buildWheel('sec', 59);
   buildWheel('totalMin', 600, 1, false);
@@ -578,8 +705,8 @@
   buildWheel('endH', 23);   buildWheel('endM', 59);
   buildWheel('warnSec', 300, 0, false);
   // גודל השורה בגלגלת משתנה עם גודל המסך: מיישרים מחדש
-  window.addEventListener('resize', () => { for (const id in wheels) wheels[id]($(id).value); });
-  updateSplit();
+  window.addEventListener('resize', () => syncWheels(document));
+  updateSums();
 
   total = readDuration();
   render(total);
