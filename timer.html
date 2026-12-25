@@ -65,7 +65,7 @@
   /* ---- שדה הצבע העליון ---- */
   .hero { color:#fff; display:flex; flex-direction:column; align-items:center;
           padding:max(10px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 18px max(18px, env(safe-area-inset-left)); }
-  header { width:100%; display:flex; align-items:center; justify-content:space-between; }
+  header { width:100%; min-height:36px; display:flex; align-items:center; justify-content:center; }
   .brand { display:flex; align-items:center; gap:8px; }
   .brand .ic { width:26px; height:26px; stroke-width:2.2; }
   h1 { margin:0; font-size:19px; font-weight:800; letter-spacing:.2px; }
@@ -135,7 +135,10 @@
            padding:8px max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
            animation:up .28s cubic-bezier(.2,.8,.2,1); }
   .modal[hidden], #scrim[hidden] { display:none; }
-  .modal::before { content:""; display:block; width:40px; height:4px; border-radius:2px; background:var(--line); margin:0 auto 4px; }
+  /* ידית: גרירה למטה או נגיעה סוגרות את הגיליון */
+  .grab { display:grid; place-items:center; width:100%; height:28px; margin:-8px 0 -4px; padding:0; border:0; background:none; cursor:grab; }
+  .grab::before { content:""; width:40px; height:5px; border-radius:3px; background:var(--muted); opacity:.45; }
+  .grab, .modalHead { touch-action:none; user-select:none; -webkit-user-select:none; }
   @keyframes up { from { transform:translateY(100%); } }
   @keyframes fade { from { opacity:0; } }
   .modalHead { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
@@ -206,7 +209,6 @@
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 1.6M9.5 2.5h5M12 2.5v3.5"/></svg>
         <h1>טיימר</h1>
       </div>
-      <button id="themeBtn" class="iconBtn" type="button"></button>
     </header>
     <div class="stage">
     <div class="side">
@@ -225,9 +227,12 @@
         <div class="status" id="status">מוכן</div>
       </div>
     </div>
+    <div class="side">
+    <button type="button" class="ring1" id="themeBtn"></button>
     <button type="button" class="ring1" data-preview="warnSound">
       <span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L2.800 19.500h18.400zM12 10v4.200M12 16.900v.1"/></svg></span>צליל התראה
     </button>
+    </div>
     </div>
   </section>
 
@@ -269,6 +274,7 @@
 <div id="scrim" hidden></div>
 
 <section class="modal" id="splitBox" role="dialog" aria-modal="true" aria-labelledby="splitTitle" hidden>
+  <button type="button" class="grab" aria-label="סגירת החלון" tabindex="-1"></button>
   <div class="modalHead">
     <h2 id="splitTitle">חלוקת זמן בין משתתפים</h2>
     <button type="button" class="iconBtn" data-close aria-label="סגור"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -300,6 +306,7 @@
 </section>
 
 <section class="modal" id="soundBox" role="dialog" aria-modal="true" aria-labelledby="soundTitle" hidden>
+  <button type="button" class="grab" aria-label="סגירת החלון" tabindex="-1"></button>
   <div class="modalHead">
     <h2 id="soundTitle">צלילים</h2>
     <button type="button" class="iconBtn" data-close aria-label="סגור"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -356,9 +363,7 @@
     document.documentElement.dataset.skin = skin;
     // הכפתור מציג את המצב שאליו יעבור
     const toDay = skin === 'dark';
-    $('themeBtn').innerHTML = toDay ? SUN : MOON;
-    $('themeBtn').title = toDay ? 'מצב יום' : 'מצב לילה';
-    $('themeBtn').setAttribute('aria-label', $('themeBtn').title);
+    $('themeBtn').innerHTML = '<span>' + (toDay ? SUN : MOON) + '</span>' + (toDay ? 'מצב יום' : 'מצב לילה');
     syncThemeColor();
     if (remember) try { localStorage.setItem('timerSkin', skin); } catch {}
   };
@@ -725,8 +730,9 @@
   const SHEETS = { splitToggle: $('splitBox'), soundToggle: $('soundBox') };
   let opener = null;
   const closeSheets = () => {
-    for (const id in SHEETS) { SHEETS[id].hidden = true; $(id).setAttribute('aria-expanded', false); }
+    for (const id in SHEETS) { SHEETS[id].hidden = true; SHEETS[id].style.cssText = ''; $(id).setAttribute('aria-expanded', false); }
     $('scrim').hidden = true;
+    $('scrim').style.cssText = '';
     document.body.classList.remove('locked');
     if (opener) opener.focus();
     opener = null;
@@ -742,6 +748,46 @@
     SHEETS[id].querySelector('[data-close]').focus();
   });
   $('scrim').addEventListener('click', closeSheets);
+  // גרירת הידית או הכותרת למטה; שחרור אחרי 80 פיקסלים או בתנופה סוגר, אחרת הגיליון חוזר למקומו
+  for (const id in SHEETS) {
+    const box = SHEETS[id], scrim = $('scrim'), grab = box.querySelector('.grab');
+    let from = null, dy = 0, lastY = 0, lastT = 0, speed = 0, dragged = false;
+    const end = cancelled => {
+      if (from === null) return;
+      from = null;
+      box.style.transition = 'transform .2s ease-out';
+      scrim.style.transition = 'opacity .2s';
+      if (!cancelled && (dy > 80 || (dy > 20 && speed > .5))) {
+        box.style.transform = 'translateY(calc(100% + 24px))';
+        scrim.style.opacity = 0;
+        const shut = opener;
+        setTimeout(() => { if (opener === shut && !box.hidden) closeSheets(); }, 200);
+      } else {
+        box.style.transform = '';
+        scrim.style.opacity = '';
+      }
+    };
+    [grab, box.querySelector('.modalHead')].forEach(el => {
+      el.addEventListener('pointerdown', e => {
+        if (e.button || e.target.closest('[data-close]')) return;
+        from = lastY = e.clientY; lastT = e.timeStamp; dy = speed = 0; dragged = false;
+        el.setPointerCapture(e.pointerId);
+        box.style.animation = box.style.transition = scrim.style.transition = 'none';
+      });
+      el.addEventListener('pointermove', e => {
+        if (from === null) return;
+        dy = Math.max(0, e.clientY - from);
+        if (dy > 5) dragged = true;
+        const dt = e.timeStamp - lastT;
+        if (dt > 0) { speed = (e.clientY - lastY) / dt; lastY = e.clientY; lastT = e.timeStamp; }
+        box.style.transform = 'translateY(' + dy + 'px)';
+        scrim.style.opacity = Math.max(0, 1 - dy / box.offsetHeight);
+      });
+      el.addEventListener('pointerup', () => end(false));
+      el.addEventListener('pointercancel', () => end(true));
+    });
+    grab.addEventListener('click', () => { if (!dragged) closeSheets(); });
+  }
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
   $('applySplit').addEventListener('click', () => {
     const s = perPersonSec();
