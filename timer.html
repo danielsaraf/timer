@@ -62,6 +62,8 @@
   .colon { font-size:28px; font-weight:700; line-height:40px; margin-bottom:41px; color:var(--text); }
   .toggle { width:100%; display:flex; justify-content:space-between; align-items:center; border:0; background:none; padding:4px 0; color:var(--muted); font-size:14px; }
   .toggle:hover { color:var(--accent); }
+  .link { border:0; background:none; color:var(--accent); padding:2px 0 8px; font-size:14px; }
+  #calcBox[hidden] { display:none; }
   #splitBox, #soundBox { margin-top:8px; }
   .split { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:15px; }
   .split strong { font-size:20px; font-variant-numeric: tabular-nums; }
@@ -112,6 +114,11 @@
   <div class="row">
     <div class="wheelField">סה״כ דקות<div class="wheelWrap"><div class="wheel" id="totalMinWheel"></div></div><input id="totalMin" type="hidden" value="30"></div>
     <div class="wheelField">משתתפים<div class="wheelWrap"><div class="wheel" id="peopleWheel"></div></div><input id="people" type="hidden" value="6"></div>
+  </div>
+  <button type="button" class="link" id="calcToggle" aria-expanded="false" aria-controls="calcBox">עזור בחישוב ▾</button>
+  <div class="row" id="calcBox" hidden>
+    <label>שעת התחלה <input id="startTime" type="time" value="09:00"></label>
+    <label>שעת סיום <input id="endTime" type="time" value="09:30"></label>
   </div>
   <div class="split">
     <span>לכל משתתף: <strong id="perPerson" dir="ltr">05:00</strong></span>
@@ -246,7 +253,7 @@
   if (window.visualViewport) visualViewport.addEventListener('resize', showField);
 
   // ---------- שמירת הגדרות ----------
-  const FIELDS = ['min', 'sec', 'endSound', 'warnSound', 'warnSec', 'repeat', 'vol', 'totalMin', 'people'];
+  const FIELDS = ['min', 'sec', 'endSound', 'warnSound', 'warnSec', 'repeat', 'vol', 'totalMin', 'people', 'startTime', 'endTime'];
   try {
     const saved = JSON.parse(localStorage.getItem('timerSettings') || '{}');
     for (const f of FIELDS) if (saved[f] !== undefined) $(f).value = saved[f];
@@ -464,10 +471,30 @@
     wheels.sec(s % 60);
     idleUpdate();
   });
+  // עזרה בחישוב: סה״כ דקות = שעת סיום פחות שעת התחלה
+  const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const calcTotal = () => {
+    const s = toMin($('startTime').value), e = toMin($('endTime').value);
+    if (s === null || e === null) return;
+    let d = e - s;
+    if (d <= 0) d += 24 * 60;            // סיום אחרי חצות
+    wheels.totalMin(d);
+    updateSplit();
+    save();
+  };
+  ['startTime', 'endTime'].forEach(f => $(f).addEventListener('input', calcTotal));
+  $('calcToggle').addEventListener('click', () => {
+    const box = $('calcBox'), open = box.hidden;
+    box.hidden = !open;
+    $('calcToggle').setAttribute('aria-expanded', open);
+    $('calcToggle').textContent = open ? 'עזור בחישוב ▴' : 'עזור בחישוב ▾';
+    if (open) calcTotal();
+  });
+
   updateSplit();
   buildWheel('min', 99);
   buildWheel('sec', 59);
-  buildWheel('totalMin', 180, 1, false);
+  buildWheel('totalMin', 600, 1, false);
   buildWheel('people', 30, 1, false);
   updateSplit();
 
