@@ -64,6 +64,10 @@
   .toggle:hover { color:var(--accent); }
   .link { border:0; background:none; color:var(--accent); padding:2px 0 8px; font-size:14px; }
   #calcBox[hidden] { display:none; }
+  .timeField { flex:1; display:flex; flex-direction:column; gap:3px; font-size:13px; color:var(--muted); text-align:center; }
+  .timeWheels { display:flex; align-items:center; gap:4px; }
+  .timeWheels .wheelWrap { flex:1; }
+  .colon.sm { font-size:22px; margin:0; }
   #splitBox, #soundBox { margin-top:8px; }
   .split { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:15px; }
   .split strong { font-size:20px; font-variant-numeric: tabular-nums; }
@@ -117,8 +121,18 @@
   </div>
   <button type="button" class="link" id="calcToggle" aria-expanded="false" aria-controls="calcBox">עזור בחישוב ▾</button>
   <div class="row" id="calcBox" hidden>
-    <label>שעת התחלה <input id="startTime" type="time" value="09:00"></label>
-    <label>שעת סיום <input id="endTime" type="time" value="09:30"></label>
+    <div class="timeField">שעת התחלה
+      <div class="timeWheels" dir="ltr">
+        <div class="wheelWrap"><div class="wheel" id="startHWheel"></div></div><span class="colon sm">:</span><div class="wheelWrap"><div class="wheel" id="startMWheel"></div></div>
+      </div>
+      <input id="startH" type="hidden" value="9"><input id="startM" type="hidden" value="0">
+    </div>
+    <div class="timeField">שעת סיום
+      <div class="timeWheels" dir="ltr">
+        <div class="wheelWrap"><div class="wheel" id="endHWheel"></div></div><span class="colon sm">:</span><div class="wheelWrap"><div class="wheel" id="endMWheel"></div></div>
+      </div>
+      <input id="endH" type="hidden" value="9"><input id="endM" type="hidden" value="30">
+    </div>
   </div>
   <div class="split">
     <span>לכל משתתף: <strong id="perPerson" dir="ltr">05:00</strong></span>
@@ -253,7 +267,7 @@
   if (window.visualViewport) visualViewport.addEventListener('resize', showField);
 
   // ---------- שמירת הגדרות ----------
-  const FIELDS = ['min', 'sec', 'endSound', 'warnSound', 'warnSec', 'repeat', 'vol', 'totalMin', 'people', 'startTime', 'endTime'];
+  const FIELDS = ['min', 'sec', 'endSound', 'warnSound', 'warnSec', 'repeat', 'vol', 'totalMin', 'people', 'startH', 'startM', 'endH', 'endM'];
   try {
     const saved = JSON.parse(localStorage.getItem('timerSettings') || '{}');
     for (const f of FIELDS) if (saved[f] !== undefined) $(f).value = saved[f];
@@ -261,32 +275,43 @@
   const save = () => { try { localStorage.setItem('timerSettings', JSON.stringify(Object.fromEntries(FIELDS.map(f => [f, $(f).value])))); } catch {} };
 
   // ---------- אודיו ----------
-  let ctx = null;
-  const active = new Set();
-  // אייפון: Web Audio מושתק כשהטלפון על שקט. שני פתרונות:
-  // 1) audioSession 'playback' (ספארי 17+)  2) צליל שקט שמתנגן ב-<audio> ומעביר את הדף למצב "מדיה"
-  const keepAlive = (() => {
-    const n = 4000, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  // כל צליל מחושב מראש לקובץ WAV ומתנגן דרך נגן <audio> אחד.
+  // נגן מדיה נשמע גם כשהאייפון על שקט (Web Audio רגיל מושתק במצב שקט).
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const SR = 22050;
+  const wavUrl = samples => {
+    const n = samples.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
     const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
     w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
     v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
     w(36, 'data'); v.setUint32(40, n * 2, true);
-    const a = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' })));
-    a.loop = true; a.setAttribute('playsinline', '');
-    return a;
-  })();
-  const mediaOn = () => { keepAlive.play().catch(() => {}); };
-  const mediaOff = () => { keepAlive.pause(); };
-  const getCtx = () => {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === 'suspended') ctx.resume();
-    mediaOn();
-    return ctx;
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 32767, true);
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
   };
+  const silentUrl = wavUrl(new Float32Array(SR / 2));
+  const player = new Audio();
+  player.setAttribute('playsinline', '');
+  let playingSound = false, playToken = 0;
+  // צליל שקט ברקע בזמן שהטיימר רץ: "פותח" את הנגן בלחיצה, כדי שיוכל לצלצל אחר כך לבד
+  const playSilent = () => {
+    playingSound = false;
+    player.loop = true;
+    if (player.src !== silentUrl) player.src = silentUrl;
+    player.play().catch(() => {});
+  };
+  const getCtx = () => {      // נקרא מתוך לחיצה של המשתמש
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    if (!playingSound) playSilent();
+  };
+  const mediaOff = () => { if (!playingSound) player.pause(); };
+  player.addEventListener('ended', () => {
+    playingSound = false;
+    if (state === 'running') playSilent();
+  });
+
   function tone(out, freq, t0, dur, type = 'sine', peak = 0.3) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
+    const c = out.context, o = c.createOscillator(), g = c.createGain();
     o.type = type; o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(peak, t0 + 0.01);
@@ -303,31 +328,50 @@
     beep(out, t) { [0,.3,.6].forEach(d => tone(out, 1000, t + d, .18, 'square', .15)); return 1; },
     alarm(out, t) { for (let i = 0; i < 6; i++) tone(out, i % 2 ? 880 : 1175, t + i*.18, .16, 'sawtooth', .15); return 1.3; },
   };
+  const LEN = {};
+  { const probe = new OAC(1, 1, SR); for (const k in recipes) LEN[k] = recipes[k](probe.createGain(), 0); }
+  const soundLen = (name, times) => times * (LEN[name] + 0.3);
+
+  const rendered = new Map();
+  function renderSound(name, times) {
+    const vol = parseFloat($('vol').value);
+    const key = name + '|' + times + '|' + vol;
+    if (!rendered.has(key)) {
+      const oc = new OAC(1, Math.ceil(SR * (soundLen(name, times) + 0.2)), SR);
+      const out = oc.createGain();
+      out.gain.value = vol;
+      out.connect(oc.destination);
+      for (let i = 0, t = 0.02; i < times; i++, t += LEN[name] + 0.3) recipes[name](out, t);
+      rendered.set(key, new Promise(res => {
+        oc.oncomplete = e => res(e.renderedBuffer);
+        const r = oc.startRendering();
+        if (r && r.then) r.then(res);
+      }).then(buf => wavUrl(buf.getChannelData(0))));
+    }
+    return rendered.get(key);
+  }
   // מנגן צליל; מחזיר אורך בשניות
   function play(name, times = 1) {
-    getCtx();
-    const out = ctx.createGain();
-    out.gain.value = parseFloat($('vol').value);
-    out.connect(ctx.destination);
-    active.add(out);
-    let t = ctx.currentTime + 0.02, total = 0;
-    for (let i = 0; i < times; i++) {
-      const len = recipes[name](out, t);
-      const step = len + 0.3;
-      t += step; total += step;
-    }
-    setTimeout(() => { active.delete(out); out.disconnect(); }, (total + 0.5) * 1000);
-    return total;
+    const token = ++playToken;
+    renderSound(name, times).then(url => {
+      if (token !== playToken) return;   // נעצר בינתיים
+      playingSound = true;
+      player.loop = false;
+      player.src = url;
+      player.play().catch(() => { playingSound = false; });
+    });
+    return soundLen(name, times);
   }
   function stopAll() {
-    for (const g of active) { try { g.gain.cancelScheduledValues(0); g.gain.value = 0; g.disconnect(); } catch {} }
-    active.clear();
+    playToken++;
+    playingSound = false;
+    player.pause();
   }
   document.querySelectorAll('[data-preview]').forEach(b =>
     b.addEventListener('click', () => {
       stopAll();
-      const d = play($(b.dataset.preview).value);
-      setTimeout(() => { if (state !== 'running') mediaOff(); }, (d + 0.5) * 1000);
+      getCtx();
+      play($(b.dataset.preview).value);
     }));
 
   // ---------- טיימר ----------
@@ -388,6 +432,9 @@
     if (total <= 0) { $('min').focus(); return; }
     warned = false;
     getCtx();
+    // מכינים מראש את הצלילים כדי שיתנגנו מיד
+    renderSound($('endSound').value, parseInt($('repeat').value) || 1);
+    renderSound($('warnSound').value, 1);
     startFrom(total);
   }
   $('startBtn').addEventListener('click', () => {
@@ -472,23 +519,22 @@
     idleUpdate();
   });
   // עזרה בחישוב: סה״כ דקות = שעת סיום פחות שעת התחלה
-  const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const TIME_IDS = ['startH', 'startM', 'endH', 'endM'];
   const calcTotal = () => {
-    const s = toMin($('startTime').value), e = toMin($('endTime').value);
-    if (s === null || e === null) return;
-    let d = e - s;
+    const [sh, sm, eh, em] = TIME_IDS.map(id => parseInt($(id).value) || 0);
+    let d = (eh * 60 + em) - (sh * 60 + sm);
     if (d <= 0) d += 24 * 60;            // סיום אחרי חצות
     wheels.totalMin(d);
     updateSplit();
     save();
   };
-  ['startTime', 'endTime'].forEach(f => $(f).addEventListener('input', calcTotal));
+  TIME_IDS.forEach(f => $(f).addEventListener('input', calcTotal));
   $('calcToggle').addEventListener('click', () => {
     const box = $('calcBox'), open = box.hidden;
     box.hidden = !open;
     $('calcToggle').setAttribute('aria-expanded', open);
     $('calcToggle').textContent = open ? 'עזור בחישוב ▴' : 'עזור בחישוב ▾';
-    if (open) calcTotal();
+    if (open) { TIME_IDS.forEach(id => wheels[id]($(id).value)); calcTotal(); }
   });
 
   updateSplit();
@@ -496,6 +542,8 @@
   buildWheel('sec', 59);
   buildWheel('totalMin', 600, 1, false);
   buildWheel('people', 30, 1, false);
+  buildWheel('startH', 23); buildWheel('startM', 59);
+  buildWheel('endH', 23);   buildWheel('endM', 59);
   updateSplit();
 
   total = readDuration();
